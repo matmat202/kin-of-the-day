@@ -232,6 +232,25 @@ async function main() {
   // a phone turned sideways, or a window resized, redraws at the new label size
   // (watching the drawing, not the window: a scrollbar appearing narrows it too)
   new ResizeObserver(() => { const n = scale(); if (Math.abs(n - k) > 0.01) draw(pool, key, (k = n)), remark(); }).observe($('art'));
+  // The link to send is the species' own page (k/<slug>/, build_share.mjs), whose preview
+  // names it; ?d= here would unfurl as the same card every day. A phone gets its share
+  // sheet, a desktop the clipboard; the href itself is the link for a long-press or Copy.
+  const share = $('share');
+  share.href = L.shareHref(s, key);
+  share.onclick = async (e) => {
+    const url = share.href, said = $('shared');
+    const touch = matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.share) {
+      e.preventDefault();
+      try { await navigator.share({ title: `You and the ${s.common}`, text: `You and the ${s.common}: ${L.fmtAge(s.age)}`, url }); } catch (_) { /* dismissed */ }
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      e.preventDefault();
+      try { await navigator.clipboard.writeText(url); said.textContent = 'Link copied.'; }
+      catch (_) { said.textContent = `Copy this link: ${url}`; }
+    }
+  };
   $('save').onclick = async () => {
     draw(pool, key, 1);
     const svg = $('art').cloneNode(true);

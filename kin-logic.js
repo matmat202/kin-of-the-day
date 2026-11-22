@@ -177,3 +177,17 @@ export function finder(species, from) {
   return species.map((s, i) => ({ i, name: s.common, day: day[i] }))
     .sort((a, b) => a.name.localeCompare(b.name, 'en') || a.i - b.i);
 }
+
+// Shared links. A link preview is read without running scripts, so `?d=` on the one page
+// always unfurls as the same card; each species gets a static page, k/<slug>/, carrying its
+// own title and card (build_share.mjs), which sends a visitor on to the day itself.
+export function slug(s) {
+  return s.sci.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+export function shareHref(s, key) { return `k/${slug(s)}/?d=${key}`; }
+// Where k/<slug>/ sends a visitor: the shared day, or with none (or a garbled one) the
+// species' next day from `today`, so the link still opens on the species it previewed.
+export function landing(n, i, q, today) {
+  const day = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : dayOf(n, i, today);
+  return `../../?d=${day}`;
+}

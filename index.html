@@ -29,6 +29,7 @@ h2{font-size:20px;margin:18px 0 6px}
 .big{font-size:19px}
 .note{color:var(--ink-2);font-size:14px}
 #pick{min-height:2.9em;margin:8px 2px 0}#pick b{color:var(--ink)}#pick a{color:var(--ink)}
+#sharerow{margin:4px 2px 0}#sharerow a{color:var(--ink)}
 #findrow{margin:6px 2px 0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 #find{color:var(--ink);background:var(--ground);font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%;min-width:0;flex:1 1 220px}
 #art{cursor:crosshair;touch-action:manipulation}
@@ -47,7 +48,7 @@ h2{font-size:20px;margin:18px 0 6px}
 
 footer{color:var(--ink-2);font-size:13px;margin:24px 0}
 footer a{color:inherit}
-@media print{nav,footer,#findrow{display:none}body{background:#fff}}
+@media print{nav,footer,#findrow,#sharerow{display:none}body{background:#fff}}
 </style>
 </head>
 <body>
@@ -57,6 +58,7 @@ footer a{color:inherit}
 <nav><a id="prev" href="#">← before</a><a id="today" href="./" hidden>today</a><a id="next" href="#">after →</a><button id="save" type="button">Save</button></nav>
 <svg id="art" role="img" aria-label="Today's species drawn as a branch rising from the moment it split from the human line"></svg>
 <p id="pick" class="note" aria-live="polite"></p>
+<p id="sharerow" class="note"><a id="share" href="./">Send someone this day →</a> <span id="shared" aria-live="polite"></span></p>
 <p id="findrow"><label for="find" class="note">Or look one up:</label> <select id="find"><option value="">Find a species (all 100, A to Z)</option></select></p>
 <section id="words" aria-live="polite"></section>
 <footer>

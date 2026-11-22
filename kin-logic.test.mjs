@@ -192,5 +192,18 @@ const f0 = L.finder(pool.species, '2026-11-13');
 ok(f0.slice(0, 3).map((r) => r.name).join() === 'African bush elephant,Amborella,American cockroach', `the finder opens A to Z (${f0.slice(0, 3).map((r) => r.name)})`);
 ok(f0.find((r) => r.i === L.pickIndex(N, '2026-11-13')).day === '2026-11-13', "the finder gives today's species today");
 
+// --- shared links: one page per species, each opening on that species ------------------
+const slugs = pool.species.map(L.slug);
+ok(new Set(slugs).size === N && slugs.every((x) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(x)), `every species has its own clean slug (${new Set(slugs).size}/${N})`);
+ok(L.slug({ sci: 'Homo sapiens' }) === 'homo-sapiens' && L.slug({ sci: 'Canis lupus familiaris' }) === 'canis-lupus-familiaris', 'slug is the scientific name, hyphenated');
+ok(L.shareHref(pool.species[3], '2026-12-04') === `k/${slugs[3]}/?d=2026-12-04`, 'the share link names the species and the day');
+ok(L.landing(N, 5, '2027-02-10', '2026-11-21') === '../../?d=2027-02-10', 'a shared day opens that day');
+let landBad = 0;
+for (const today of ['2026-11-21', keyAt(61 * N - 1)]) for (let i = 0; i < N; i++) for (const q of [null, '', 'tomorrow', '2026-1-5']) {
+  const d = L.landing(N, i, q, today).replace('../../?d=', '');
+  if (L.pickIndex(N, d) !== i || d < today || L.dayIndex(d) - L.dayIndex(today) >= 2 * N) landBad++;
+}
+ok(landBad === 0, `a link with no usable day opens on its own species, on or after today (${landBad} wrong)`);
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
