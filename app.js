@@ -217,7 +217,9 @@ async function toPng(svg) {
 async function main() {
   const pool = await (await fetch('data/pool.json')).json();
   const q = new URLSearchParams(location.search).get('d');
-  const key = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : L.dayKey();
+  const key = L.validDay(q) || L.dayKey();
+  // an impossible day (a typo, 2026-02-30) opens today, and the address stops naming it
+  if (q !== null && key !== q) history.replaceState(null, '', location.pathname);
   const scale = () => L.textScale($('art').getBoundingClientRect().width);
   let k = scale();
   const { g, s } = draw(pool, key, k);

@@ -185,9 +185,15 @@ export function slug(s) {
   return s.sci.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 export function shareHref(s, key) { return `k/${slug(s)}/?d=${key}`; }
+// A ?d= value that names a real calendar day, or null. Shape alone let 2026-13-45 and
+// 2026-02-30 through: Date.UTC rolls them over, so the page drew another day's species
+// under the impossible date. A real day is one that survives the round trip unchanged.
+export function validDay(q) {
+  return typeof q === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q) && addDays(q, 0) === q ? q : null;
+}
 // Where k/<slug>/ sends a visitor: the shared day, or with none (or a garbled one) the
 // species' next day from `today`, so the link still opens on the species it previewed.
 export function landing(n, i, q, today) {
-  const day = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : dayOf(n, i, today);
+  const day = validDay(q) || dayOf(n, i, today);
   return `../../?d=${day}`;
 }

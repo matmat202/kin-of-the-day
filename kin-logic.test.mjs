@@ -205,5 +205,19 @@ for (const today of ['2026-11-21', keyAt(61 * N - 1)]) for (let i = 0; i < N; i+
 }
 ok(landBad === 0, `a link with no usable day opens on its own species, on or after today (${landBad} wrong)`);
 
+// ?d= must name a real day: shape alone passed 2026-13-45 and 2026-02-30 through, and the
+// page then drew a rolled-over day's species under the impossible date.
+const realDays = ['2026-11-22', '2028-02-29', '2026-12-31', '2027-01-01', '1999-06-30'];
+const fakeDays = ['2026-13-45', '2026-02-30', '2027-02-29', '2026-04-31', '2026-00-10', '2026-11-00', '2026-1-5', '20261122', '', null, undefined, 'tomorrow'];
+ok(realDays.every((d) => L.validDay(d) === d), 'every real day, leap day included, is kept');
+const fakeKept = fakeDays.filter((d) => L.validDay(d) !== null);
+ok(fakeKept.length === 0, `no impossible day is kept (${fakeKept.join(', ') || 'none'})`);
+let landFake = 0;
+for (const q of fakeDays.slice(0, 6)) for (let i = 0; i < N; i++) {
+  const d = L.landing(N, i, q, '2026-11-21').replace('../../?d=', '');
+  if (d !== L.dayOf(N, i, '2026-11-21')) landFake++;
+}
+ok(landFake === 0, `a share link with an impossible day opens its species' next day (${landFake} wrong)`);
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
