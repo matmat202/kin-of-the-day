@@ -90,18 +90,29 @@ function words(pool, key, g, s) {
 // What it looks like: Wikipedia's lead picture (free licences only, build.py) with its
 // credit, and the article. A species with no article of its own links where its genus's
 // name leads (Paramecium; Monosiga redirects to all choanoflagellates), and says so.
+const readOn = (s, w = s.wiki) => w.genus
+  ? `<i>${esc(s.sci)}</i> has no article of its own: <a id="wiki" href="${esc(w.page)}">read about ${esc(w.title)} on Wikipedia →</a>`
+  : `<a id="wiki" href="${esc(w.page)}">Read about the ${esc(s.common)} on Wikipedia →</a>`;
 function look(s) {
   const w = s.wiki;
   if (!w) return '';
-  const read = w.genus
-    ? `<i>${esc(s.sci)}</i> has no article of its own: <a id="wiki" href="${esc(w.page)}">read about ${esc(w.title)} on Wikipedia →</a>`
-    : `<a id="wiki" href="${esc(w.page)}">Read about the ${esc(s.common)} on Wikipedia →</a>`;
+  const read = readOn(s);
   const im = w.img;
   if (!im) return `<p class="note">${read}</p>`;
   const by = im.artist ? `${esc(im.artist.length > 80 ? im.artist.slice(0, 79) + '…' : im.artist)}, ` : '';
   const lic = im.license_url ? `<a href="${esc(im.license_url)}">${esc(im.license)}</a>` : esc(im.license);
   return `<figure id="look"><img src="${esc(im.src)}" width="${im.w}" height="${im.h}" alt="The ${esc(s.common)}" referrerpolicy="no-referrer">
     <figcaption>Photo: ${by}${lic}, via <a href="${esc(im.filepage)}">Wikimedia Commons</a>. ${read}</figcaption></figure>`;
+}
+
+// A picture that does not arrive (Wikimedia down, a bad connection, a blocker) left a grey
+// box the size of a photo, credited to someone, with its alt text in the corner. Drop it and
+// keep the article link, as for a species with no free picture.
+function unbroken(fig, s) {
+  const img = fig && fig.querySelector('img');
+  if (!img) return;
+  const drop = () => fig.replaceWith(Object.assign(document.createElement('p'), { className: 'note', innerHTML: readOn(s) }));
+  if (img.complete && !img.naturalWidth) drop(); else img.addEventListener('error', drop);
 }
 
 const shift = L.addDays;
@@ -215,7 +226,9 @@ async function toPng(svg) {
 }
 
 async function main() {
-  const pool = await (await fetch('data/pool.json')).json();
+  const res = await fetch('data/pool.json');
+  if (!res.ok) throw new Error(`the species list answered ${res.status}`);
+  const pool = await res.json();
   const q = new URLSearchParams(location.search).get('d');
   const key = L.validDay(q) || L.dayKey();
   // an impossible day (a typo, 2026-02-30) opens today, and the address stops naming it
@@ -224,6 +237,7 @@ async function main() {
   let k = scale();
   const { g, s } = draw(pool, key, k);
   words(pool, key, g, s);
+  unbroken($('look'), s);
   const remark = picker(pool, key, g);
   finder(pool, key);
   // the words can bring a scrollbar, which narrows the drawing after its first draw
@@ -271,4 +285,16 @@ async function main() {
   document.body.dataset.ready = key;
 }
 
-main().catch((e) => { $('words').textContent = 'Could not load the species: ' + e.message; document.body.dataset.ready = 'error'; });
+// Without the species list there is no day to draw, and every control leads nowhere: before,
+// after and Save went to '#' or did nothing, under an empty drawing and 'Failed to fetch'.
+// Hide them, say it in words a visitor can act on, and try again on a tap or when the
+// device gets its connection back.
+main().catch((e) => {
+  // setAttribute, not .hidden: an <svg> is not an HTMLElement and has no such property
+  for (const id of ['art', 'pick', 'sharerow', 'findrow', 'prev', 'next', 'save']) $(id).setAttribute('hidden', '');
+  $('words').innerHTML = `<p class="big" id="failed">The day's species did not load${navigator.onLine === false ? ': this device is offline' : ''}.</p>
+    <p><button id="retry" type="button">Try again</button></p><p class="note">(${esc(e.message)})</p>`;
+  $('retry').onclick = () => location.reload();
+  addEventListener('online', () => location.reload(), { once: true });
+  document.body.dataset.ready = 'error';
+});
