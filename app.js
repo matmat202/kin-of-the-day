@@ -229,6 +229,9 @@ async function main() {
   const res = await fetch('data/pool.json');
   if (!res.ok) throw new Error(`the species list answered ${res.status}`);
   const pool = await res.json();
+  // The controls wait hidden in the markup: before the list arrives, before, after and Save
+  // led nowhere and the finder was empty. Shown before the finder, which measures its box.
+  for (const id of ['prev', 'next', 'save', 'sharerow', 'findrow']) $(id).removeAttribute('hidden');
   const q = new URLSearchParams(location.search).get('d');
   const key = L.validDay(q) || L.dayKey();
   // an impossible day (a typo, 2026-02-30) opens today, and the address stops naming it
