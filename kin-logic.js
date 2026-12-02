@@ -83,12 +83,14 @@ export function yOf(mya) {
 }
 
 // On a phone the 1000-unit drawing is ~360 px wide, so a 12-unit label renders at 4 px.
-// Labels grow until the smallest (12 units) reads at MIN_PX on screen, at most 2.2 times;
-// at desktop widths the factor is 1 and the drawing is the printed one.
-export const MIN_PX = 9;
+// Labels grow until the smallest (12 units) reads at MIN_PX on screen, at most MAX_SCALE
+// times; at desktop widths the factor is 1 and the drawing is the printed one. The cap was
+// 2.2 until 2026-12-02, which only reached MIN_PX down to a 341 px drawing: at a 320 px
+// screen (a 273-288 px drawing) labels read at 7.2 px. 3 holds MIN_PX down to 250 px.
+export const MIN_PX = 9, MAX_SCALE = 3;
 export function textScale(px) {
   if (!(px > 0)) return 1;
-  return Math.min(2.2, Math.max(1, (MIN_PX / 12) * W / px));
+  return Math.min(MAX_SCALE, Math.max(1, (MIN_PX / 12) * W / px));
 }
 
 // The sentence's subject: the ancestor itself, or the clade it sits inside.

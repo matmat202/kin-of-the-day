@@ -126,11 +126,13 @@ for (let m = 0; m < 1440; m += 7) {
 ok(clockBad === 0, `Dec 31 reads the right clock time (${clockBad} off)`);
 ok(L.fmtAge(1000) === '1.00 billion years' && L.fmtAge(100) === '100 million years' && L.fmtAge(99.96) === '100.0 million years', 'fmtAge at its edges');
 
+// a 320px phone draws at 273-288px (with and without a scrollbar): MIN_PX must still hold there
+ok([273, 288, 250].every(px => 12 * L.textScale(px) * px / L.W >= L.MIN_PX - 1e-9), 'at 320px the smallest label still reads at MIN_PX');
 ok(L.textScale(750) === 1 && L.textScale(1200) === 1, 'labels keep their size at desktop widths');
 ok(Math.abs(12 * L.textScale(358) * 358 / L.W - L.MIN_PX) < 1e-9, 'on a phone the smallest label reads at MIN_PX');
-ok(L.textScale(100) === 2.2 && L.textScale(0) === 1 && L.textScale(NaN) === 1, 'the growth is capped, and a hidden drawing is left alone');
+ok(L.textScale(100) === L.MAX_SCALE && L.MAX_SCALE === 3 && L.textScale(0) === 1 && L.textScale(NaN) === 1, 'the growth is capped, and a hidden drawing is left alone');
 // the guard is on px > 0, not px > 1: a sliver-wide drawing is still a drawing, and capped
-ok(L.textScale(1) === 2.2 && L.textScale(0.5) === 2.2 && L.textScale(1e-9) === 2.2, 'a drawing under a pixel wide is scaled, not left alone');
+ok(L.textScale(1) === 3 && L.textScale(0.5) === 3 && L.textScale(1e-9) === 3, 'a drawing under a pixel wide is scaled, not left alone');
 
 // --- naming a faint branch ---------------------------------------------------------------
 // the tap lands on the nearest branch, read against a dense, independent distance

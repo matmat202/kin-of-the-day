@@ -64,10 +64,15 @@ function draw(pool, key, k = 1) {
   const tip = t.p[3], anchor = tip[0] > L.W * 0.75 ? 'end' : tip[0] < L.W * 0.25 ? 'start' : 'middle';
   el('text', { x: tip[0], y: g.top - 14, fill: bold, 'font-size': 22 * kk, 'font-weight': 700, 'text-anchor': anchor, class: 'key' }, svg, s.common);
   el('text', { x: g.cx, y: g.top - 14 - 30 * kk, fill: ink, 'font-size': 22 * kk, 'font-weight': 700, 'text-anchor': 'middle', class: 'key' }, svg, 'you');
-  fit(el('text', { x: L.W / 2, y: L.H - 50, fill: ink, 'font-size': 26 * kk, 'font-weight': 700, 'text-anchor': 'middle' }, svg,
+  const head = fit(el('text', { x: L.W / 2, y: L.H - 50, fill: ink, 'font-size': 26 * kk, 'font-weight': 700, 'text-anchor': 'middle' }, svg,
     `You and the ${s.common}: ${L.fmtAge(s.age)}`));
-  fit(el('text', { x: L.W / 2, y: L.H - 22, fill: ink2, 'font-size': 14 * k, 'text-anchor': 'middle' }, svg,
+  const foot = fit(el('text', { x: L.W / 2, y: L.H - 22, fill: ink2, 'font-size': 14 * k, 'text-anchor': 'middle' }, svg,
     `Kin of the Day · ${key} · ${pool.species.length} species, each split dated by TimeTree, the tree from Open Tree of Life`));
+  // Both lines grow with k and fit() shrinks each by its own length, so at some widths (a
+  // 340-355px drawing: 375-390px phones) the headline's box ran 1.1-1.5 units into the
+  // credit line's. Measured, not guessed: lift the headline clear of whatever the credit is.
+  const hb = head.getBBox(), fb = foot.getBBox(), over = hb.y + hb.height + 2 - fb.y;
+  if (over > 0) head.setAttribute('y', L.H - 50 - over);
   svg.dataset.ink = ink;
   return { g, s };
 }
