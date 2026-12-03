@@ -37,6 +37,12 @@ h2{font-size:20px;margin:18px 0 6px}
 #findrow{margin:6px 2px 0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 #find{color:var(--ink);background:var(--ground);font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%;min-width:0;flex:1 1 220px}
 #art{cursor:crosshair;touch-action:manipulation}
+/* A phone turned sideways (844x390) drew the 4:5 drawing 728x910 in a 324px-tall window, so
+   the answer line at its foot sat three screens down. The drawing is never taller than the
+   screen: its width yields first. A portrait phone never reaches the cap (370 wide asks
+   for 463 of 844), nor does the 1400-tall desktop shot. 280px is the floor for the labels
+   (textScale holds MIN_PX down to 250). */
+#art{width:min(100%,max(280px,calc((100svh - 16px) * .8)));margin:0 auto}
 /* Until the species list arrives the drawing is an empty box at its final size (the viewBox
    is in the markup, so nothing below it jumps when it fills), tinted so it reads as one. */
 #art:empty{background:var(--line);opacity:.5}
