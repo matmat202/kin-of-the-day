@@ -199,3 +199,19 @@ export function landing(n, i, q, today) {
   const day = validDay(q) || dayOf(n, i, today);
   return `../../?d=${day}`;
 }
+
+// Kin you have met: the species this browser has opened, by slug, kept in localStorage so a
+// daily visitor can see how far through the hundred they are. What comes back is distrusted:
+// anything that is not a list of slugs in today's pool is dropped, so a removed species, a
+// duplicate or a hand-edited value cannot inflate the count.
+export function metRead(raw, known) {
+  let a;
+  try { a = JSON.parse(raw); } catch (_) { return []; }
+  if (!Array.isArray(a)) return [];
+  const k = new Set(known);
+  return [...new Set(a.filter((x) => typeof x === 'string' && k.has(x)))];
+}
+export const metAdd = (met, x) => (met.includes(x) ? met : [...met, x]);
+export function metLine(n, total) {
+  return n >= total ? `You have met all ${total}.` : `You have met ${n} of the ${total}.`;
+}

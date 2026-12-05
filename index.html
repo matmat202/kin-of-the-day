@@ -34,6 +34,7 @@ h2{font-size:20px;margin:18px 0 6px}
 .note{color:var(--ink-2);font-size:14px}
 #pick{min-height:2.9em;margin:8px 2px 0}#pick b{color:var(--ink)}#pick a{color:var(--ink)}
 #sharerow{margin:4px 2px 0}#sharerow a{color:var(--ink)}
+#metrow{margin:4px 2px 0}
 #findrow{margin:6px 2px 0;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 #find{color:var(--ink);background:var(--ground);font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%;min-width:0;flex:1 1 220px}
 #art{cursor:crosshair;touch-action:manipulation}
@@ -65,7 +66,7 @@ h2{font-size:20px;margin:18px 0 6px}
 
 footer{color:var(--ink-2);font-size:13px;margin:24px 0}
 footer a{color:inherit}
-@media print{nav,footer,#findrow,#sharerow{display:none}body{background:#fff}}
+@media print{nav,footer,#findrow,#sharerow,#metrow{display:none}body{background:#fff}}
 </style>
 </head>
 <body>
@@ -77,6 +78,7 @@ footer a{color:inherit}
 <p id="pick" class="note" aria-live="polite"><span id="loading">Finding the day's species…</span></p>
 <p id="sharerow" class="note" hidden><a id="share" href="./">Send someone this day →</a> <span id="shared" aria-live="polite"></span></p>
 <p id="findrow" hidden><label for="find" class="note">Or look one up:</label> <select id="find"><option value="">Find a species (all 100, A to Z)</option></select></p>
+<p id="metrow" class="note" hidden><span id="met"></span></p>
 <section id="words" aria-live="polite"></section>
 <footer>
 Every faint line is one of the other species, rising from the moment it split from us (tap one to name it); time runs up the page on a log scale.

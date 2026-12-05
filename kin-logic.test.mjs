@@ -221,5 +221,20 @@ for (const q of fakeDays.slice(0, 6)) for (let i = 0; i < N; i++) {
 }
 ok(landFake === 0, `a share link with an impossible day opens its species' next day (${landFake} wrong)`);
 
+// --- kin you have met ---------------------------------------------------------------------
+const known = slugs.slice(0, 5);
+for (const raw of [null, undefined, '', '{', 'null', '"homo-sapiens"', '{}', '7', '[1,2,null]', '[["a"]]'])
+  ok(Array.isArray(L.metRead(raw, known)) && L.metRead(raw, known).length === 0, `met: nothing stored or garbage (${raw}) reads as none`);
+ok(JSON.stringify(L.metRead(JSON.stringify([known[2], known[0]]), known)) === JSON.stringify([known[2], known[0]]), 'met: a good list reads back whole, in order');
+ok(L.metRead(JSON.stringify([known[1], 'homo-sapiens', known[1], 'E. coli', known[3]]), known).join() === [known[1], known[3]].join(), 'met: unknown slugs and repeats are dropped');
+const m0 = [known[0]], m1 = L.metAdd(m0, known[1]);
+ok(m1.join() === [known[0], known[1]].join() && m0.length === 1, 'met: adding appends without touching the old list');
+ok(L.metAdd(m1, known[0]) === m1 && L.metAdd(m1, known[1]).length === 2, 'met: adding one already met changes nothing');
+ok(L.metLine(1, 100) === 'You have met 1 of the 100.' && L.metLine(99, 100) === 'You have met 99 of the 100.', 'met: the line counts');
+ok(L.metLine(100, 100) === 'You have met all 100.', 'met: all of them says so');
+let all = [];
+for (let k = 0; k < 3 * N; k++) all = L.metAdd(all, slugs[L.pickIndex(N, keyAt(k))]);
+ok(L.metRead(JSON.stringify(all), slugs).length === N, `met: a visitor every day of a cycle meets all ${N}`);
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

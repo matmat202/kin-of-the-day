@@ -158,7 +158,7 @@ function picker(pool, key, g) {  // g: the day's layout, which the redraws never
 
 // Look a species up by name: every one A to Z, each with the first day from today that shows
 // it, and choosing one goes there. Days count from today, like the tap's link, not this page.
-function finder(pool, key) {
+function finder(pool, key, met) {
   const sel = $('find'), today = L.dayKey(), mine = L.pickIndex(pool.species.length, key);
   // A closed <select> cuts an option too wide for it with no sign, and the widest option is
   // a pick away rather than on screen, so nobody sees it until they open the list. The
@@ -177,6 +177,7 @@ function finder(pool, key) {
     const here = r.i === mine, o = new Option('', here ? key : r.day);
     o.dataset.i = r.i;
     o.dataset.name = r.name;
+    o.dataset.met = met.has(L.slug(pool.species[r.i])) ? '✓ ' : '';
     o.dataset.suffix = here ? 'this page' : r.day === today ? 'today' : niceShort(r.day);
     sel.add(o);
   }
@@ -190,8 +191,8 @@ function finder(pool, key) {
     ruler.font = [cs.fontStyle, cs.fontVariant, cs.fontWeight, cs.fontSize + '/' + cs.lineHeight, cs.fontFamily].join(' ');
     let w = 0;
     for (const o of sel.options) {
-      const name = o.dataset.name;
-      if (!name) continue;
+      if (!o.dataset.name) continue;
+      const name = '✓ ' + o.dataset.name;  // as if met: the layout must not change as the count grows
       if (!full) { w = Math.max(w, ruler.measureText(name).width); continue; }
       for (const tail of [o.dataset.suffix, 'May 28'])
         w = Math.max(w, ruler.measureText(`${name} · ${tail}`).width);
@@ -205,12 +206,28 @@ function finder(pool, key) {
     const full = widest(true) <= box - 4;
     for (const o of sel.options) {
       if (!o.dataset.name) continue;
-      o.textContent = full ? `${o.dataset.name} · ${o.dataset.suffix}` : o.dataset.name;
+      o.textContent = o.dataset.met + (full ? `${o.dataset.name} · ${o.dataset.suffix}` : o.dataset.name);
     }
   };
   relabel();
   addEventListener('resize', relabel);
   sel.addEventListener('change', () => { if (sel.value && sel.value !== key) location.href = `?d=${sel.value}`; });
+}
+
+// Kin you have met: every species whose day this browser has opened, ticked in the finder and
+// counted under it, so a daily visitor sees how far through the hundred they are. It lives in
+// this browser alone (nothing is sent anywhere); where storage is refused (a locked-down or
+// private window) the line stays hidden and the finder carries no ticks.
+const MET = 'kin-met';
+function meet(pool, s) {
+  let met;
+  try {
+    met = L.metAdd(L.metRead(localStorage.getItem(MET), pool.species.map(L.slug)), L.slug(s));
+    localStorage.setItem(MET, JSON.stringify(met));
+  } catch (_) { return new Set(); }
+  $('met').textContent = `${L.metLine(met.length, pool.species.length)} ${met.length < pool.species.length ? 'Each one you have opened is ticked in the list. ' : ''}Only this browser keeps the count.`;
+  $('metrow').removeAttribute('hidden');
+  return new Set(met);
 }
 
 // Save is a PNG, not the SVG: neither Photos on an iPhone nor an Android gallery opens an
@@ -247,7 +264,7 @@ async function main() {
   words(pool, key, g, s);
   unbroken($('look'), s);
   const remark = picker(pool, key, g);
-  finder(pool, key);
+  finder(pool, key, meet(pool, s));
   // the words can bring a scrollbar, which narrows the drawing after its first draw
   if (Math.abs(scale() - k) > 0.01) draw(pool, key, (k = scale())), remark();
   $('prev').href = `?d=${shift(key, -1)}`;
@@ -299,7 +316,7 @@ async function main() {
 // device gets its connection back.
 main().catch((e) => {
   // setAttribute, not .hidden: an <svg> is not an HTMLElement and has no such property
-  for (const id of ['art', 'pick', 'sharerow', 'findrow', 'prev', 'next', 'save']) $(id).setAttribute('hidden', '');
+  for (const id of ['art', 'pick', 'sharerow', 'findrow', 'metrow', 'prev', 'next', 'save']) $(id).setAttribute('hidden', '');
   $('words').innerHTML = `<p class="big" id="failed">The day's species did not load${navigator.onLine === false ? ': this device is offline' : ''}.</p>
     <p><button id="retry" type="button">Try again</button></p><p class="note">(${esc(e.message)})</p>`;
   $('retry').onclick = () => location.reload();
