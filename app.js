@@ -270,6 +270,12 @@ async function main() {
   $('prev').href = `?d=${shift(key, -1)}`;
   $('next').href = `?d=${shift(key, 1)}`;
   $('today').hidden = key === L.dayKey();
+  // ← and → step the days, as the two links do (never inside the species list)
+  addEventListener('keydown', (e) => {
+    const n = L.dayStep(e);
+    if (n) e.preventDefault(), (location.href = $(n < 0 ? 'prev' : 'next').href);
+  });
+  $('art').setAttribute('aria-label', L.artLabel(s, key));
   // a phone turned sideways, or a window resized, redraws at the new label size
   // (watching the drawing, not the window: a scrollbar appearing narrows it too)
   new ResizeObserver(() => { const n = scale(); if (Math.abs(n - k) > 0.01) draw(pool, key, (k = n)), remark(); }).observe($('art'));

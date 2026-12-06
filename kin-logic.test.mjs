@@ -236,5 +236,22 @@ let all = [];
 for (let k = 0; k < 3 * N; k++) all = L.metAdd(all, slugs[L.pickIndex(N, keyAt(k))]);
 ok(L.metRead(JSON.stringify(all), slugs).length === N, `met: a visitor every day of a cycle meets all ${N}`);
 
+// --- the arrow keys -----------------------------------------------------------------------
+const key = (k, o = {}) => L.dayStep({ key: k, target: { tagName: 'BODY' }, ...o });
+ok(key('ArrowLeft') === -1 && key('ArrowRight') === 1, 'keys: left is the day before, right the day after');
+ok(['ArrowUp', 'ArrowDown', 'Enter', ' ', 'a', 'Home'].every((k) => key(k) === 0), 'keys: no other key steps a day');
+for (const mod of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey', 'repeat'])
+  ok(key('ArrowLeft', { [mod]: true }) === 0 && key('ArrowRight', { [mod]: true }) === 0, `keys: ${mod} held leaves the arrows to the browser`);
+for (const tagName of ['SELECT', 'INPUT', 'TEXTAREA'])
+  ok(key('ArrowRight', { target: { tagName } }) === 0, `keys: in a ${tagName} the arrows are the field's`);
+ok(key('ArrowLeft', { target: { tagName: 'DIV', isContentEditable: true } }) === 0, 'keys: in editable text the arrows are the text\'s');
+ok(key('ArrowLeft', { target: { tagName: 'A' } }) === -1 && key('ArrowRight', { target: { tagName: 'svg' } }) === 1 && L.dayStep({ key: 'ArrowLeft' }) === -1, 'keys: on a link, the drawing, or no target, they step');
+let labelBad = 0;
+for (let k = 0; k < N; k++) {
+  const d = keyAt(k), s = pool.species[L.pickIndex(N, d)], lab = L.artLabel(s, d);
+  if (!lab.startsWith(d) || !lab.includes(`the ${s.common} `) || !lab.includes(`${L.fmtAge(s.age)} ago`)) labelBad++;
+}
+ok(labelBad === 0, `the drawing's spoken label names each day, its species and its age (${labelBad} wrong)`);
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

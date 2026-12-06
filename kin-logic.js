@@ -215,3 +215,19 @@ export const metAdd = (met, x) => (met.includes(x) ? met : [...met, x]);
 export function metLine(n, total) {
   return n >= total ? `You have met all ${total}.` : `You have met ${n} of the ${total}.`;
 }
+
+// The arrow keys step the days, as before and after do. A key that is someone else's is
+// left alone: in the species list (or any field) the arrows move through its options, and
+// with a modifier held they are the browser's (Alt+Left is Back) or the system's.
+const FIELDS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
+export function dayStep(e) {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat) return 0;
+  const t = e.target || {};
+  if (FIELDS.has(t.tagName) || t.isContentEditable) return 0;
+  return e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+}
+// What a screen reader hears for the drawing: the day's species and its age, not a
+// description that was the same every day.
+export function artLabel(s, key) {
+  return `${key}: the ${s.common} drawn as a branch rising from the moment it split from the human line, ${fmtAge(s.age)} ago, among the other species as faint lines.`;
+}
