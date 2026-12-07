@@ -36,11 +36,16 @@ function draw(pool, key, k = 1) {
   // the page's font, written on the drawing itself: a saved copy has no page around it
   svg.setAttribute('font-family', FONT);
   el('rect', { width: L.W, height: L.H, fill: bg }, svg);
+  // The axis ages and our clade names, in one group that is painted after today's line, each
+  // ringed in the background. Painted under it, today's line ran through some label's letters
+  // on 83 of 100 days at 390px (Amniota, Vertebrata, '100 million years ago'...).
+  const labels = document.createElementNS(NS, 'g');
+  for (const [a, v] of Object.entries({ class: 'labels', stroke: bg, 'stroke-width': 4.5 * k, 'stroke-linejoin': 'round', 'paint-order': 'stroke' })) labels.setAttribute(a, v);
   // the time axis, a few round ages, on the left margin
   for (const a of [1, 10, 100, 500, 1000, 2000]) {
     const y = L.yOf(a);
     el('line', { x1: 20, x2: L.W - 20, y1: y, y2: y, stroke: ink2, 'stroke-opacity': 0.18, 'stroke-dasharray': '2 6' }, svg);
-    el('text', { x: 24, y: y - 4 * k, fill: ink2, 'font-size': 15 * k }, svg, a >= 1000 ? `${a / 1000} billion years ago` : `${a} million years ago`);
+    el('text', { x: 24, y: y - 4 * k, fill: ink2, 'font-size': 15 * k }, labels, a >= 1000 ? `${a / 1000} billion years ago` : `${a} million years ago`);
   }
   // 'now' sits on whichever margin today's tip leaves free
   const tipX = g.branches[g.today].p[3][0], nowLeft = tipX > L.W * 0.3;
@@ -54,11 +59,12 @@ function draw(pool, key, k = 1) {
   for (const o of g.ours) {
     el('circle', { cx: g.cx, cy: o.y, r: 4, fill: ink }, svg);
     if (o.y - lastY < 14 * k) continue;
-    el('text', { x: g.cx + 9 * k, y: o.y + 4 * k, fill: ink2, 'font-size': 12 * k }, svg, o.name);
+    el('text', { x: g.cx + 9 * k, y: o.y + 4 * k, fill: ink2, 'font-size': 12 * k }, labels, o.name);
     lastY = o.y;
   }
   const t = g.branches[g.today];
   el('path', { d: d(t.p), fill: 'none', stroke: bold, 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
+  svg.appendChild(labels);
   for (const c of g.clades) el('circle', { cx: c.at[0], cy: c.at[1], r: 3.5, fill: bold }, svg);
   el('circle', { cx: g.cx, cy: g.split, r: 9, fill: bold, stroke: bg, 'stroke-width': 3 }, svg);
   const tip = t.p[3], anchor = tip[0] > L.W * 0.75 ? 'end' : tip[0] < L.W * 0.25 ? 'start' : 'middle';
