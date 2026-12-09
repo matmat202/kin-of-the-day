@@ -102,12 +102,14 @@ ok(chimp.age === 6.5, 'chimp split 6.5 Mya');
 // forever. These pin the live site (bytes checked 2026-11-11). A new pool or retune must
 // start on an unserved date and move the hash in the same commit, and a new pool.json needs a
 // day-gated file table first (which-way's SERIES_FILES), since pickIndex deals by pool size.
+// 2026-12-08: moved for the h2007-1/h2007-2 clade names going null on 37 fungus days; every
+// position, colour and species unchanged across all 731 days (names are never drawn).
 const served = 'Pan troglodytes|Crocodylus niloticus|Amborella trichopoda|Dictyostelium discoideum|Calypte anna|Plasmodium falciparum|Pongo abelii|Aptenodytes forsteri|Nematostella vectensis|Hypsibius dujardini|Quercus alba';
 ok(Array.from({ length: 11 }, (_, i) => pool.species[L.pickIndex(N, keyAt(i))].sci).join('|') === served, 'served days 11-01..11-11 keep their species');
 const { createHash } = await import('node:crypto');
 const hh = createHash('sha256');
 for (let i = 0; i < 731; i++) hh.update(JSON.stringify(L.layout(pool, keyAt(i))));
-ok(hh.digest('hex') === 'a8d08d1348134e9dc9019cbcba4c62fef8e6f7dcddbb30cf9d1b766d80e56401', 'two years of drawings are unchanged (hash)');
+ok(hh.digest('hex') === '0b3be8243725a7e6ee40f4807574a30a1a39ce86dde722d76c023f255db09795', 'two years of drawings are unchanged (hash)');
 ok(L.hash('kin') === 1995950837 && L.rng(1)() === 0.6270739405881613, 'hash and rng are the shipped ones');
 ok(L.W === 1000 && L.H === 1250 && L.yOf(2000) === 1150, 'page size and the deepest line');
 // de Casteljau, an independent reading of the cubic

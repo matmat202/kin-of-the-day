@@ -84,7 +84,7 @@ function draw(pool, key, k = 1) {
 }
 
 function words(pool, key, g, s) {
-  const theirs = s.theirs.length ? s.theirs.join(' → ') : '(Open Tree names no clade on its side)';
+  const named = s.theirs.filter(Boolean), theirs = named.length ? named.join(' → ') : '(Open Tree names no clade on its side)';
   const between = g.between.length ? g.between.slice().reverse().join(' → ') : '';
   const raised = s.age !== s.tt
     ? `<p class="note">TimeTree's own median for this pair is ${L.fmtAge(s.tt)}, younger than a split nearer to us, which cannot be; the page uses ${L.fmtAge(s.age)}, the oldest age above it.</p>` : '';
