@@ -161,6 +161,54 @@ export function nearest(g, x, y, reach) {
   return best;
 }
 
+// The dot a tap at (x, y) lands on, or null: the split, our dated clades on the spine, or
+// today's clades on its line, the nearest within reach. A dot is a smaller target than a
+// line, so the page asks this first and falls back to nearest().
+export function dotAt(g, x, y, reach) {
+  let best = null, bd = reach * reach;
+  const near = (px, py, dot) => { const dd = (px - x) ** 2 + (py - y) ** 2; if (dd < bd) { bd = dd; best = dot; } };
+  near(g.cx, g.split, { side: 'split' });
+  g.ours.forEach((o, k) => near(g.cx, o.y, { side: 'ours', k }));
+  g.clades.forEach((c, k) => near(c.at[0], c.at[1], { side: 'theirs', k }));
+  return best;
+}
+export const dotAt0 = (g, dot) => (dot.side === 'split' ? [g.cx, g.split] : dot.side === 'ours' ? [g.cx, g.ours[dot.k].y] : g.clades[dot.k].at);
+// What a tap names: a dot or a faint line's index, or null. The nearer wins. A dot's reach
+// is generous (a dot is a small target), but on a phone 12 px is ~30 units, and a tap on a
+// faint line beside today's dots named the dot (2 of 100 days at 390 px, caught by the
+// shot). So a line nearer than the dot takes the tap, except on the painted dot itself
+// (DOT_R, drawing units, the radii app.js paints, the split's with half its ring: a ring
+// of 4 screen px at 390 px still named a dot over a line 0 px away, and a ring of 4 units
+// let a line take a tap that landed on the split's 9-unit disc).
+export const DOT_R = { split: 10.5, ours: 4, theirs: 4 };
+export function pick(g, x, y, dotReach, lineReach) {
+  // on a painted dot: the one on top, in paint order (the split covers our dots beside it)
+  const painted = [{ side: 'split' }, ...g.clades.map((c, k) => ({ side: 'theirs', k })), ...g.ours.map((o, k) => ({ side: 'ours', k }))];
+  for (const p of painted) { const [px, py] = dotAt0(g, p); if (Math.hypot(px - x, py - y) <= DOT_R[p.side]) return p; }
+  const dot = dotAt(g, x, y, dotReach);
+  if (!dot) { const i = nearest(g, x, y, lineReach); return i < 0 ? null : i; }
+  const [px, py] = dotAt0(g, dot), dd = Math.hypot(px - x, py - y), ring = DOT_R[dot.side];
+  // dd > ring here: a tap that close returned above, as the painted dot
+  const i = nearest(g, x, y, dd - ring);
+  return i < 0 ? dot : i;
+}
+export const dotId = (dot) => (dot.side === 'split' ? 'split' : `${dot.side}-${dot.k}`);
+
+// What a tapped dot is, in words. Our dots sit at their TimeTree age, so they get it. Its
+// dots are spaced evenly along the curve: Open Tree gives their order, nobody here dates
+// them, so the words give the order and say the height is not an age.
+const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export function dotLine(g, s, dot) {
+  if (dot.side === 'split') return `<b>The ancestor you share with the ${escH(s.common)}</b>: ${fmtAge(s.age)} ago, ${escH(ancestor(s))}.`;
+  if (dot.side === 'ours') {
+    const o = g.ours[dot.k];
+    return `<b>${escH(o.name)}</b>, on your line: ${fmtAge(o.age)} ago, by TimeTree.`;
+  }
+  const n = g.clades.length, name = g.clades[dot.k].name;
+  return `${name ? `<b>${escH(name)}</b>` : 'A branching Open Tree leaves unnamed'}, on the ${escH(s.common)}'s line: step ${dot.k + 1} of ${n} since the split. `
+    + `Those dots are spaced evenly; their height is not their age.`;
+}
+
 // The first day on or after `from` that shows species i. Every cycle shows it once, so two
 // cycles always hold one.
 export function dayOf(n, i, from) {

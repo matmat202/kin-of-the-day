@@ -56,8 +56,8 @@ function draw(pool, key, k = 1) {
   el('line', { x1: g.cx, x2: g.cx, y1: g.bottom, y2: g.split, stroke: ink, 'stroke-width': 4, 'stroke-opacity': 0.35 }, svg);
   // every dated split gets its dot; a name only where it clears the one above it
   let lastY = -Infinity;
-  for (const o of g.ours) {
-    el('circle', { cx: g.cx, cy: o.y, r: 4, fill: ink }, svg);
+  for (const [j, o] of g.ours.entries()) {
+    el('circle', { cx: g.cx, cy: o.y, r: 4, fill: ink, 'data-dot': L.dotId({ side: 'ours', k: j }) }, svg);
     if (o.y - lastY < 14 * k) continue;
     el('text', { x: g.cx + 9 * k, y: o.y + 4 * k, fill: ink2, 'font-size': 12 * k }, labels, o.name);
     lastY = o.y;
@@ -65,8 +65,8 @@ function draw(pool, key, k = 1) {
   const t = g.branches[g.today];
   el('path', { d: d(t.p), fill: 'none', stroke: bold, 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
   svg.appendChild(labels);
-  for (const c of g.clades) el('circle', { cx: c.at[0], cy: c.at[1], r: 3.5, fill: bold }, svg);
-  el('circle', { cx: g.cx, cy: g.split, r: 9, fill: bold, stroke: bg, 'stroke-width': 3 }, svg);
+  for (const [j, c] of g.clades.entries()) el('circle', { cx: c.at[0], cy: c.at[1], r: 3.5, fill: bold, 'data-dot': L.dotId({ side: 'theirs', k: j }) }, svg);
+  el('circle', { cx: g.cx, cy: g.split, r: 9, fill: bold, stroke: bg, 'stroke-width': 3, 'data-dot': 'split' }, svg);
   const tip = t.p[3], anchor = tip[0] > L.W * 0.75 ? 'end' : tip[0] < L.W * 0.25 ? 'start' : 'middle';
   el('text', { x: tip[0], y: g.top - 14, fill: bold, 'font-size': 22 * kk, 'font-weight': 700, 'text-anchor': anchor, class: 'key' }, svg, s.common);
   el('text', { x: g.cx, y: g.top - 14 - 30 * kk, fill: ink, 'font-size': 22 * kk, 'font-weight': 700, 'text-anchor': 'middle', class: 'key' }, svg, 'you');
@@ -135,16 +135,26 @@ const nice = (key) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', {
 // put the longest option past the box. The prose above the chart keeps the weekday.
 const niceShort = (key) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 
-// A tap (or, with a mouse, a hover) on a faint line names its species and links to its day.
+// A tap (or, with a mouse, a hover) on a faint line names its species and links to its day;
+// on a dot, it names that clade (the drawing labels only the dots that have room).
 // The pick lives outside the drawing, so Save and the redraws never carry it.
-function picker(pool, key, g) {  // g: the day's layout, which the redraws never change
+const HINT = 'Tap a faint line to see which species it is, or a dot to name it.';
+function picker(pool, key, g, here) {  // g: the day's layout, which the redraws never change; here: its species
   const svg = $('art'), out = $('pick');
-  let on = -1;
-  const show = (i) => {
+  let on = null;  // a line's index, or a dot
+  const same = (a, b) => a === b || (a && b && typeof a === 'object' && typeof b === 'object' && L.dotId(a) === L.dotId(b));
+  const show = (pick) => {
     for (const p of svg.querySelectorAll('path.picked')) { p.classList.remove('picked'); p.removeAttribute('style'); }
-    on = i;
-    if (i < 0) { out.innerHTML = 'Tap any faint line to see which species it is.'; return; }
-    const p = svg.querySelector(`path[data-i="${i}"]`);
+    for (const c of svg.querySelectorAll('circle.picked')) { c.classList.remove('picked'); c.setAttribute('r', c.dataset.r); }
+    on = pick;
+    if (pick === null) { out.innerHTML = HINT; return; }
+    if (typeof pick === 'object') {
+      const c = svg.querySelector(`circle[data-dot="${L.dotId(pick)}"]`);
+      if (c) { c.classList.add('picked'); c.dataset.r = c.getAttribute('r'); c.setAttribute('r', +c.dataset.r * 1.8); }
+      out.innerHTML = L.dotLine(g, here, pick);
+      return;
+    }
+    const i = pick, p = svg.querySelector(`path[data-i="${i}"]`);
     // in ink, not today's colour, and lifted above the other faint lines (still under ours)
     if (p) { p.classList.add('picked'); p.style.stroke = svg.dataset.ink; p.style.strokeWidth = 2.5; svg.insertBefore(p, svg.querySelector('line[stroke-width="4"]')); }
     const s = pool.species[i], today = L.dayKey(), day = L.dayOf(pool.species.length, i, today);
@@ -153,13 +163,13 @@ function picker(pool, key, g) {  // g: the day's layout, which the redraws never
       + (day === key ? `This page is its day.` : `<a href="?d=${day}">Its day: ${when} →</a>`);
   };
   const at = (e) => {
-    const r = svg.getBoundingClientRect(), u = L.W / r.width;
-    return L.nearest(g, (e.clientX - r.left) * u, (e.clientY - r.top) * u, 22 * u);
+    const r = svg.getBoundingClientRect(), u = L.W / r.width, x = (e.clientX - r.left) * u, y = (e.clientY - r.top) * u;
+    return L.pick(g, x, y, 12 * u, 22 * u);  // reaches in screen px
   };
   svg.addEventListener('click', (e) => show(at(e)));
-  svg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { const i = at(e); if (i !== on) show(i); } });
-  show(-1);
-  return () => { if (on >= 0) show(on); };  // after a redraw, mark the pick again
+  svg.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { const p = at(e); if (!same(p, on)) show(p); } });
+  show(null);
+  return () => { if (on !== null) show(on); };  // after a redraw, mark the pick again
 }
 
 // Look a species up by name: every one A to Z, each with the first day from today that shows
@@ -269,7 +279,7 @@ async function main() {
   const { g, s } = draw(pool, key, k);
   words(pool, key, g, s);
   unbroken($('look'), s);
-  const remark = picker(pool, key, g);
+  const remark = picker(pool, key, g, s);
   finder(pool, key, meet(pool, s));
   // the words can bring a scrollbar, which narrows the drawing after its first draw
   if (Math.abs(scale() - k) > 0.01) draw(pool, key, (k = scale())), remark();

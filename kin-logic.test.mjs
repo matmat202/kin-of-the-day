@@ -255,5 +255,114 @@ for (let k = 0; k < N; k++) {
 }
 ok(labelBad === 0, `the drawing's spoken label names each day, its species and its age (${labelBad} wrong)`);
 
+
+// --- a tap on a dot names it -----------------------------------------------------------
+// Every dot of every day in a cycle: a tap on it names a dot at that same spot (two dots can
+// sit together, and then the first wins), a tap just past the reach names nothing there,
+// and the words say what that side can say: our dots their TimeTree age, its dots their
+// order and never an age, the split the day's age.
+const dotsOf = (g) => [{ side: 'split', at: [g.cx, g.split] }, ...g.ours.map((o, k) => ({ side: 'ours', k, at: [g.cx, o.y] })),
+  ...g.clades.map((c, k) => ({ side: 'theirs', k, at: c.at }))];
+let dotBad = 0, dotN = 0, wordBad = 0, idBad = 0, unnamedSeen = 0, reachBad = 0, theirsSeen = 0;
+for (let d = 0; d < N; d++) {
+  const day = keyAt(d), g = L.layout(pool, day), s = pool.species[g.today], dots = dotsOf(g);
+  if (new Set(dots.map(L.dotId)).size !== dots.length) idBad++;
+  for (const dot of dots) {
+    dotN++;
+    const got = L.dotAt(g, dot.at[0] + 0.3, dot.at[1] - 0.4, 1);
+    const hit = got && dotsOf(g).find((o) => L.dotId(o) === L.dotId(got));
+    if (!hit || Math.hypot(hit.at[0] - dot.at[0], hit.at[1] - dot.at[1]) > 1e-9) dotBad++;
+    const w = L.dotLine(g, s, dot);
+    if (dot.side === 'split') { if (!w.includes(`${L.fmtAge(s.age)} ago`) || !w.includes(s.common)) wordBad++; }
+    else if (dot.side === 'ours') { const o = g.ours[dot.k]; if (!w.startsWith(`<b>${o.name}</b>`) || !w.includes(`${L.fmtAge(o.age)} ago`)) wordBad++; }
+    else {
+      theirsSeen++;
+      const name = g.clades[dot.k].name;
+      if (name === null) unnamedSeen++;
+      if (!w.includes(`step ${dot.k + 1} of ${g.clades.length} since`) || /million|billion/.test(w) || !w.includes('not their age')
+        || (name ? !w.startsWith(`<b>${name}</b>`) : !w.startsWith('A branching Open Tree leaves unnamed'))) wordBad++;
+    }
+  }
+  // reach: a tap 10 units off the split, straight down into the empty pale stem, names the
+  // split with reach 10.5 and nothing with reach 9.5
+  const below = [g.cx, g.split + 10];
+  const near = L.dotAt(g, ...below, 10.5), far = L.dotAt(g, ...below, 9.5);
+  if (!near || near.side !== 'split' || far !== null) reachBad++;
+}
+ok(dotN > 1000 && dotBad === 0, `a tap on a dot names that dot (${dotBad}/${dotN} wrong)`);
+ok(idBad === 0, `every dot of a day has its own id (${idBad} days collide)`);
+ok(wordBad === 0 && theirsSeen > 300, `each dot's words say what its side can (${wordBad} wrong of ${dotN})`);
+ok(unnamedSeen > 0, `an unnamed dot on its side is reached and said to be unnamed (${unnamedSeen} seen)`);
+ok(reachBad === 0, `a dot's reach ends where it says (${reachBad} days wrong)`);
+{
+  const g = L.layout(pool, keyAt(0));
+  ok(L.dotAt(g, 500, 1240, 30) === null && L.dotAt(g, 40, 200, 30) === null, 'a tap in the empty margin names no dot');
+  // the nearest, not the first in reach: just above our second dot, with the split and our
+  // first dot in reach too (the first day with two of ours: the chimpanzee's has none)
+  let d2 = 0; while (L.layout(pool, keyAt(d2)).ours.length < 2) d2++;
+  const g2 = L.layout(pool, keyAt(d2)), o = g2.ours[1];
+  ok(L.dotId(L.dotAt(g2, g2.cx, o.y - 1, 2000)) === 'ours-1', `of several dots in reach, the nearest is named (${keyAt(d2)})`);
+  const s = { ...pool.species[g.today], common: 'a<b>&"c' };
+  const w = L.dotLine(g, s, { side: 'split' }) + L.dotLine(g, s, { side: 'theirs', k: 0 });
+  ok(!w.includes('a<b>') && w.includes('a&lt;b&gt;&amp;&quot;c'), 'dot words escape what they quote');
+}
+
+// --- dot or line: the nearer wins ------------------------------------------------------
+// At phone scale (390 px: 1 px ~ 2.8 units) a dot reaches 34 units, a line 62; the ring is
+// the painted dot. The shot caught a faint-line tap beside today's dots naming the dot.
+{
+  const DR = 34, LR = 62, RING = (dot) => L.DOT_R[dot.side], isDot = (p) => p !== null && typeof p === 'object';
+  let ringBad = 0, lineBad = 0, lineNearDot = 0, ruleBad = 0, dotFar = 0, lineWon = 0, rr = 7;
+  const rnd = () => ((rr = (rr * 48271) % 2147483647) / 2147483647);
+  // paint order, top first: the split, then its clades, then ours (app.js). A tap on a
+  // painted dot names the top one there; the split hides our dots beside it.
+  const rank = { split: 0, theirs: 1, ours: 2 };
+  const onTop = (dots, x, y) => dots.filter((o) => Math.hypot(o.at[0] - x, o.at[1] - y) <= RING(o)).sort((a, b) => rank[a.side] - rank[b.side])[0];
+  let covered = 0;
+  for (let d = 0; d < N; d++) {
+    const g = L.layout(pool, keyAt(d)), dots = dotsOf(g);
+    for (const dot of dots) {
+      const top = onTop(dots, ...dot.at), p = L.pick(g, ...dot.at, DR, LR);
+      if (top.side !== dot.side) covered++;
+      if (!isDot(p) || L.dotAt0(g, p).some((v, q) => Math.abs(v - top.at[q]) > 1e-9)) ringBad++;
+    }
+    for (const b of g.branches) if (!b.today) for (const t of [0.5, 0.65, 0.8, 0.92]) {
+      const pt = L.bez(b.p, t), dmin = Math.min(...dots.map((o) => Math.hypot(o.at[0] - pt[0], o.at[1] - pt[1]) - RING(o)));
+      if (dmin <= 1 || L.nearest(g, ...pt, 0.01) !== b.i) continue;
+      if (dmin < DR) lineNearDot++;
+      if (L.pick(g, ...pt, DR, LR) !== b.i) lineBad++;
+    }
+    for (let q = 0; q < 20; q++) {
+      const o = dots[Math.floor(rnd() * dots.length)], x = o.at[0] + (rnd() - 0.5) * 2 * DR, y = o.at[1] + (rnd() - 0.5) * 2 * DR;
+      const p = L.pick(g, x, y, DR, LR), near = L.dotAt(g, x, y, DR), top = onTop(dots, x, y);
+      if (top) { if (!isDot(p) || L.dotAt0(g, p).some((v, q) => Math.abs(v - top.at[q]) > 1e-9)) ruleBad++; }
+      else if (isDot(p)) {
+        const dd = Math.hypot(...L.dotAt0(g, p).map((v, k) => v - [x, y][k]));
+        if (L.dotId(p) !== L.dotId(near) || (dd > RING(p) && L.nearest(g, x, y, dd - RING(p)) !== -1)) ruleBad++;
+        if (dd > RING(p)) dotFar++;
+      } else if (near) {
+        const dd = Math.hypot(...L.dotAt0(g, near).map((v, k) => v - [x, y][k]));
+        if (p === null || dd <= RING(near) || L.nearest(g, x, y, dd - RING(near)) !== p) ruleBad++; else lineWon++;
+      } else if (p !== (L.nearest(g, x, y, LR) < 0 ? null : L.nearest(g, x, y, LR))) ruleBad++;
+    }
+  }
+  ok(ringBad === 0 && covered > 0, `pick: a tap on a dot's centre names that dot, or the one painted over it (${ringBad} wrong, ${covered} covered)`);
+  ok(lineBad === 0 && lineNearDot > 20, `pick: a tap on a faint line clear of every ring names the line, ${lineNearDot} of them with a dot in reach (${lineBad} wrong)`);
+  ok(ruleBad === 0 && dotFar > 50 && lineWon > 50, `pick: the nearer wins, both ways (${ruleBad} wrong; dot beyond its ring ${dotFar}, line over a dot ${lineWon})`);
+  const g = L.layout(pool, keyAt(0));
+  ok(L.pick(g, 500, 1240, DR, LR) === null, 'pick: the empty margin names nothing');
+  // a tap on the painted split (app.js: r 9, ring 3) names it, whatever faint line is nearer;
+  // pinned to the paint, not to DOT_R (a 4-unit ring let a line take one on 2026-10-15)
+  let splitBad = 0;
+  for (let d = 0; d < N; d++) { const gd = L.layout(pool, keyAt(d));
+    for (let q = 0; q < 16; q++) { const p = L.pick(gd, gd.cx + 9 * Math.cos(q * Math.PI / 8), gd.split + 9 * Math.sin(q * Math.PI / 8), DR, LR); if (!p || p.side !== 'split') splitBad++; } }
+  ok(splitBad === 0, `pick: a tap on the painted split names it (${splitBad} of ${16 * N} wrong)`);
+  // and the small dots: 3.5 units from the centre of each of ours and its clades
+  let smallBad = 0;
+  for (let d = 0; d < N; d++) { const gd = L.layout(pool, keyAt(d));
+    for (const o of dotsOf(gd).slice(1)) for (let q = 0; q < 8; q++) { const p = L.pick(gd, o.at[0] + 3.5 * Math.cos(q * Math.PI / 4), o.at[1] + 3.5 * Math.sin(q * Math.PI / 4), DR, LR); if (!p || typeof p !== 'object') smallBad++; } }
+  ok(smallBad === 0, `pick: a tap on a painted small dot names a dot (${smallBad} wrong)`);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
